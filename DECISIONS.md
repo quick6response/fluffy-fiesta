@@ -14,7 +14,7 @@ README output would look like with the other option -->
 
 ## Primary keys and seed data
 
-Chosen: `SERIAL` ids.
+Chosen: keep `SERIAL` ids. Migration `20261210000100_sync_seed_sequences` advances the three sequences past the IDs supplied by the initial data.
 
 <!-- OWNER: what happens on the first insert after the seed, and how you
 handled it -->

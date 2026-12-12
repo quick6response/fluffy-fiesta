@@ -14,11 +14,10 @@
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
-    "test": "npm run test:unit && sh tests/run.sh",
     "lint": "eslint \"src/**/*.ts\" prisma.config.ts --fix",
-    "test:unit": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testPathIgnorePatterns=e2e.spec.ts",
-    "test:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --runTestsByPath tests/wallet/wallet.e2e.spec.ts",
-    "typecheck": "tsc --noEmit"
+    "test": "npm run test:unit && sh tests/run.sh",
+    "test:unit": "NODE_OPTIONS=--experimental-vm-modules jest --runInBand --testPathIgnorePatterns=e2e.spec.ts",
+    "test:e2e": "NODE_OPTIONS=--experimental-vm-modules jest --runInBand e2e.spec.ts"
   },
   "dependencies": {
     "@apollo/server": "^5.5.3",
@@ -56,23 +55,11 @@
     "typescript-eslint": "^8.74.0"
   },
   "jest": {
+    "preset": "ts-jest/presets/default-esm",
     "rootDir": ".",
     "roots": [
       "<rootDir>/tests"
     ],
-    "testEnvironment": "node",
-    "extensionsToTreatAsEsm": [
-      ".ts"
-    ],
-    "transform": {
-      "^.+\\.ts$": [
-        "ts-jest",
-        {
-          "useESM": true,
-          "tsconfig": "tsconfig.json"
-        }
-      ]
-    },
     "moduleNameMapper": {
       "^(\\.{1,2}/.*)\\.js$": "$1"
     }

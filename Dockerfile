@@ -9,7 +9,7 @@ FROM toolchain AS migrate
 COPY prisma/migrations ./prisma/migrations
 COPY docker/runtime-role.mjs ./docker/
 USER node
-CMD ["./node_modules/.bin/prisma", "migrate", "deploy"]
+CMD ["sh", "-ec", "./node_modules/.bin/prisma migrate deploy && node docker/runtime-role.mjs"]
 
 FROM toolchain AS build
 COPY tsconfig*.json nest-cli.json ./

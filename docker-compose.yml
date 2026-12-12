@@ -6,7 +6,6 @@ services:
       - ./docker/credentials.sh:/setup.sh:ro
       - db-password:/db
       - app-secrets:/api
-    restart: "no"
 
   db:
     image: postgres:19
@@ -21,9 +20,9 @@ services:
       - admin-socket:/var/run/postgresql
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
-      interval: 3s
+      interval: 5s
       timeout: 5s
-      retries: 20
+      retries: 10
     restart: unless-stopped
 
   migrate:
@@ -32,7 +31,6 @@ services:
       target: migrate
     environment:
       DATABASE_URL: postgresql://postgres@localhost/postgres?host=/var/run/postgresql
-    command: ["sh", "-ec", "./node_modules/.bin/prisma migrate deploy && node docker/runtime-role.mjs"]
     volumes:
       - admin-socket:/var/run/postgresql
       - app-secrets:/run/wallet:ro
@@ -44,10 +42,9 @@ services:
     build: .
     deploy:
       replicas: 2
-    environment:
-      PORT: 3917
-    entrypoint: ["/bin/sh", "-ec"]
     command:
+      - /bin/sh
+      - -ec
       - |
         export DATABASE_URL="postgresql://wallet_api:$$(cat /run/wallet/password)@db:5432/postgres"
         export WALLET_API_TOKEN="$$(cat /run/wallet/token)"

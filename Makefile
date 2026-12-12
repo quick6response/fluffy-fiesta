@@ -13,6 +13,8 @@ eq = $(if $(or $(1),$(2)),$(and $(findstring $(1),$(2)),\
 # Aliases #
 ###########
 
+.DEFAULT_GOAL := up
+
 down: docker.down
 
 
@@ -31,7 +33,7 @@ up: docker.up
 #	make docker.down
 
 docker.down:
-	-docker compose down --rmi=local -v
+	docker compose down
 
 
 # Run Docker Compose environment.
@@ -40,9 +42,10 @@ docker.down:
 #	make docker.up [( [background=no]
 #	                | background=yes [log=(no|yes)] )]
 
-docker.up: docker.down
+background ?= yes
+docker.up:
 	docker compose up --build \
-		$(if $(call eq,$(background),yes),-d,--abort-on-container-exit)
+		$(if $(call eq,$(background),yes),-d --wait,)
 ifeq ($(background),yes)
 ifeq ($(log),yes)
 	docker compose logs -f

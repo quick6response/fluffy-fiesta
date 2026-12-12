@@ -1,32 +1,80 @@
 services:
+  credentials:
+    image: postgres:19
+    entrypoint: ["/bin/sh", "/setup.sh"]
+    volumes:
+      - ./docker/credentials.sh:/setup.sh:ro
+      - db-password:/db
+      - app-secrets:/api
+
   db:
     image: postgres:19
     environment:
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD_FILE: /run/wallet/password
+    depends_on:
+      credentials:
+        condition: service_completed_successfully
     volumes:
       - db-data:/var/lib/postgresql
+      - db-password:/run/wallet:ro
+      - admin-socket:/var/run/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
       interval: 5s
       timeout: 5s
       retries: 10
+    restart: unless-stopped
 
-  app:
-    build: .
+  migrate:
+    build:
+      context: .
+      target: migrate
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/postgres
+      DATABASE_URL: postgresql://postgres@localhost/postgres?host=/var/run/postgresql
+    volumes:
+      - admin-socket:/var/run/postgresql
+      - app-secrets:/run/wallet:ro
     depends_on:
       db:
         condition: service_healthy
 
+  app:
+    build: .
+    deploy:
+      replicas: 2
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        export DATABASE_URL="postgresql://wallet_api:$$(cat /run/wallet/password)@db:5432/postgres"
+        export WALLET_API_TOKEN="$$(cat /run/wallet/token)"
+        exec node dist/main.js
+    volumes:
+      - app-secrets:/run/wallet:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3917/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      start_period: 5s
+      timeout: 3s
+      retries: 6
+    restart: unless-stopped
+
   nginx:
-    image: nginx:alpine
+    image: nginx:1.28-alpine
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     ports:
-      - "3000:80"
+      - "127.0.0.1:${WALLET_PORT:-3000}:80"
     depends_on:
-      - app
+      app:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   db-data:
+  admin-socket:
+  db-password:
+  app-secrets:
